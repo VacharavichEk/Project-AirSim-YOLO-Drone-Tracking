@@ -1,0 +1,9 @@
+# Project AirSim is installed separately from its source checkout:
+# python -m pip install -e "path\to\ProjectAirSim\client\python\projectairsim"
+
+# YOLO26 was introduced in Ultralytics 8.4.
+ultralytics>=8.4.0,<9
+
+# Direct dependencies used by the collection, validation, and demo scripts.
+numpy>=1.23.0
+opencv-python>=4.6.0,!=4.13.0.90
