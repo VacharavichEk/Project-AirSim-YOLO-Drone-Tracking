@@ -17,8 +17,11 @@ def parse_args():
     )
     parser.add_argument(
         "--model",
-        default="yolo26n.pt",
-        help="Base model name or model path. Default: yolo26n.pt",
+        required=True,
+        help=(
+            "Ultralytics detection model name, model YAML, or local checkpoint "
+            "path. Examples: yolo26n.pt, yolo26n.yaml, or path/to/best.pt."
+        ),
     )
     parser.add_argument(
         "--epochs",
@@ -63,8 +66,8 @@ def parse_args():
     )
     parser.add_argument(
         "--name",
-        default="bm21_yolo26n",
-        help="Training run name. Default: bm21_yolo26n",
+        default="yolo_training",
+        help="Training run name. Default: yolo_training",
     )
     parser.add_argument(
         "--seed",

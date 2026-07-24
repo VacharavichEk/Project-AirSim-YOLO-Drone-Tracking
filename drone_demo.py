@@ -39,12 +39,8 @@ COMMAND_DURATION_SEC = 0.2
 # Controller Settings
 # -----------------------------------------------------------------------------
 
-DEFAULT_MODEL_PATH = Path(
-    os.getenv(
-        "YOLO_MODEL_PATH",
-        str(Path(__file__).with_name("BM-21_yolo26n.pt")),
-    )
-)
+MODEL_PATH_ENV = os.getenv("YOLO_MODEL_PATH")
+DEFAULT_MODEL_PATH = Path(MODEL_PATH_ENV).expanduser() if MODEL_PATH_ENV else None
 DEFAULT_TARGET_CLASS_NAME = "class_1"
 CONFIDENCE_THRESHOLD = 0.2
 TRACKER_TYPE = "bytetrack.yaml"
@@ -111,9 +107,9 @@ def parse_args():
         type=Path,
         default=DEFAULT_MODEL_PATH,
         help=(
-            "Path to a trained Ultralytics YOLO .pt model. Defaults to "
-            "YOLO_MODEL_PATH when set, otherwise BM-21_yolo26n.pt beside "
-            "this script."
+            "Path to compatible Ultralytics object-detection weights. "
+            "Required unless YOLO_MODEL_PATH is set. Train weights with "
+            "train_yolo.py or provide your own compatible model."
         ),
     )
     parser.add_argument(
@@ -1258,6 +1254,24 @@ def setup_pose(client, drone):
 # -----------------------------------------------------------------------------
 
 
+def resolve_model_path(model_path):
+    if model_path is None:
+        raise ValueError(
+            "No YOLO model supplied. Train one with train_yolo.py, then pass "
+            "its weights with --model PATH, or set YOLO_MODEL_PATH."
+        )
+
+    model_path = model_path.expanduser()
+    if not model_path.is_file():
+        raise FileNotFoundError(
+            f"YOLO model file not found: {model_path}\n"
+            "Train one with train_yolo.py or provide compatible weights with "
+            "--model PATH (or set YOLO_MODEL_PATH)."
+        )
+
+    return model_path
+
+
 async def run_projectairsim(
     model_path,
     target_class_name,
@@ -1265,12 +1279,7 @@ async def run_projectairsim(
     sim_config_dir,
     scene_config,
 ):
-    model_path = model_path.expanduser()
-    if not model_path.is_file():
-        raise FileNotFoundError(
-            f"YOLO model file not found: {model_path}\n"
-            "Provide a valid path with --model or set YOLO_MODEL_PATH."
-        )
+    model_path = resolve_model_path(model_path)
 
     model = YOLO(str(model_path))
     target_class_id = find_target_class_id(
@@ -1366,9 +1375,14 @@ async def run_projectairsim(
 
 if __name__ == "__main__":
     cli_args = parse_args()
+    try:
+        model_path = resolve_model_path(cli_args.model)
+    except (FileNotFoundError, ValueError) as exc:
+        raise SystemExit(f"Error: {exc}") from None
+
     asyncio.run(
         run_projectairsim(
-            cli_args.model,
+            model_path,
             cli_args.target_class,
             cli_args.target_class_id,
             cli_args.sim_config_dir,

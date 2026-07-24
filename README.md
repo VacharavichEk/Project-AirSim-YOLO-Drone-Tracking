@@ -8,9 +8,10 @@ This repository contains a Project AirSim workflow for:
 4. Training an Ultralytics YOLO26 detector.
 5. Running an autonomous target-following demonstration in simulation.
 
-The included `BM-21_yolo26n.pt` checkpoint detects two generically named
-classes, `class_0` and `class_1`. See [MODEL_CARD.md](MODEL_CARD.md) for the
-model's metrics, limitations, and checksum.
+Trained model weights are not distributed in this repository. Users must train
+their own detector or provide compatible Ultralytics object-detection weights.
+[MODEL_CARD.md](MODEL_CARD.md) preserves the original experiment's settings,
+metrics, and limitations for reference.
 
 To adapt the complete workflow to another Unreal scene, drone, camera, target
 set, or YOLO model, follow
@@ -26,7 +27,6 @@ tuning.
 
 ```text
 .
-|-- BM-21_yolo26n.pt
 |-- collect_airsim_dataset.py
 |-- convert_airsim_to_yolo.py
 |-- dataset_targets.csv
@@ -43,7 +43,8 @@ tuning.
 ```
 
 Generated datasets, previews, and training runs are deliberately excluded from
-the repository.
+the repository. Model-weight formats such as `.pt`, `.pth`, `.onnx`, `.engine`,
+and `.torchscript` are also ignored.
 
 ## Prerequisites
 
@@ -91,7 +92,7 @@ After obtaining a Project AirSim checkout, install its Python client into the
 same virtual environment used by this repository:
 
 ```powershell
-python -m pip install -e "D:\path\to\ProjectAirSim\client\python\projectairsim"
+python -m pip install -e "<path-to-ProjectAirSim>\client\python\projectairsim"
 ```
 
 The included `scene_basic_drone.jsonc` configures the simulated drone, while
@@ -215,8 +216,13 @@ generalization.
 ## 4. Train a detector
 
 ```powershell
-python train_yolo.py "converted_dataset\run_001\data.yaml"
+python train_yolo.py "converted_dataset\run_001\data.yaml" --model yolo26n.pt
 ```
+
+`--model` is required. It may be an Ultralytics detection model name, a local
+checkpoint path, or a model YAML such as `yolo26n.yaml` for training from
+scratch. When a named pretrained checkpoint is not cached locally,
+Ultralytics may download it when the command is run.
 
 Training settings can be changed without editing the script:
 
@@ -229,28 +235,30 @@ python train_yolo.py "converted_dataset\run_001\data.yaml" `
   --name experiment_01
 ```
 
-Results are written below `runs/` by default.
+Results are written below `runs/` by default. The usual inference checkpoint is
+`runs\experiment_01\weights\best.pt`; generated weights remain ignored by Git.
 
 ## 5. Run the drone demonstration
 
-The included checkpoint is used automatically when it remains beside
-`drone_demo.py`:
-
-```powershell
-python drone_demo.py
-```
-
-Select another model or class:
+Train a model first or obtain compatible Ultralytics object-detection weights.
+Then provide the path explicitly:
 
 ```powershell
 python drone_demo.py `
-  --model "D:\path\to\best.pt" `
+  --model ".\runs\experiment_01\weights\best.pt" `
   --target-class class_1
 ```
 
+Alternatively, set `YOLO_MODEL_PATH` for the current PowerShell session:
+
+```powershell
+$env:YOLO_MODEL_PATH = ".\runs\experiment_01\weights\best.pt"
+python drone_demo.py --target-class class_1
+```
+
 Press `Q` in the OpenCV display to stop the demonstration and land the drone.
-The model path may also be supplied through the `YOLO_MODEL_PATH` environment
-variable.
+If neither `--model` nor `YOLO_MODEL_PATH` is supplied, the script exits with a
+short message explaining how to train or provide weights.
 
 ## Classes
 

@@ -142,7 +142,7 @@ For another config directory or scene:
 
 ```powershell
 python collect_airsim_dataset.py `
-  --sim-config-dir "D:\path\to\my_sim_config" `
+  --sim-config-dir ".\my_sim_config" `
   --scene-config "scene_my_drone.jsonc"
 ```
 
@@ -251,6 +251,10 @@ existing converted dataset.
 
 `train_yolo.py` passes the value of `--model` to
 `ultralytics.YOLO(...)` and trains it against the converted `data.yaml`.
+The option is required: this repository does not distribute model weights and
+does not silently select a checkpoint. Supply an official Ultralytics model
+name, a compatible local checkpoint, or a model YAML for training from
+scratch.
 Use an Ultralytics **object-detection** model because the dataset contains
 bounding boxes and `drone_demo.py` reads `result.boxes`.
 
@@ -275,9 +279,9 @@ or oriented-box variants such as `yolo26n-cls.pt`, `yolo26n-pose.pt`, or
 task.
 
 Other Ultralytics detection checkpoints may work, but YOLO26 detection models
-are the recommended family for this repository. The included checkpoint and
-training defaults use YOLO26n; the other sizes have not been individually
-validated here.
+are the recommended family for this repository. The historical experiment
+documented in `MODEL_CARD.md` used YOLO26n; the other sizes have not been
+individually validated here.
 
 ### Option A: download a pretrained model automatically
 
@@ -297,7 +301,7 @@ Download or copy the detection checkpoint yourself and pass its path:
 
 ```powershell
 python train_yolo.py "converted_dataset\run_001\data.yaml" `
-  --model "D:\models\yolo26s.pt"
+  --model "<path-to-weights>\yolo26s.pt"
 ```
 
 The same approach can fine-tune an existing custom Ultralytics `.pt`
@@ -305,7 +309,7 @@ checkpoint:
 
 ```powershell
 python train_yolo.py "converted_dataset\run_001\data.yaml" `
-  --model "D:\models\previous_best.pt"
+  --model "<path-to-weights>\previous_best.pt"
 ```
 
 ### Option C: train an architecture from scratch
@@ -364,6 +368,8 @@ runs/my_first_run/weights/best.pt
 `best.pt` is selected from validation performance. `last.pt` contains the final
 epoch. Inspect the generated plots and metrics rather than assuming training
 was successful merely because it completed.
+All generated model weights are excluded by `.gitignore`; keep them outside
+version control or distribute them separately under appropriate terms.
 
 ## 7. Load the trained model into the simulated drone
 
@@ -375,13 +381,16 @@ python drone_demo.py `
   --target-class class_1
 ```
 
-Alternatives:
+The model may be stored anywhere on the local machine. This repository does not
+use a default weights file. Either:
 
-- Copy a checkpoint beside `drone_demo.py` and name it
-  `BM-21_yolo26n.pt`.
+- Pass its path with `--model`.
 - Set `YOLO_MODEL_PATH` to the checkpoint path.
 - Use `--target-class-id 1` only as an intentional fallback when model metadata
   does not contain the requested class name.
+
+If no model is supplied, `drone_demo.py` exits before connecting to the
+simulator and explains how to train or provide compatible weights.
 
 The detector class mapping must match the dataset mapping. For example, if the
 model stores `{0: "class_0", 1: "class_1"}`, the command must use one of those

@@ -20,13 +20,13 @@ preview/
 previews/
 debug_overlay/
 
-# Training output and downloaded checkpoints
+# Training output and model weights
 runs/
 *.pt
 *.pth
 *.onnx
 *.engine
-!BM-21_yolo26n.pt
+*.torchscript
 
 # Logs and temporary files
 *.log

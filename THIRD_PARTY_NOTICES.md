@@ -27,8 +27,9 @@ simulation binaries are not redistributed in this repository.
 ## Ultralytics
 
 The Python code imports the `ultralytics` package for YOLO training,
-inference, and tracking. The included `BM-21_yolo26n.pt` checkpoint was trained
-from an Ultralytics YOLO26n base model.
+inference, and tracking. The historical training results documented in
+`MODEL_CARD.md` were produced with an Ultralytics YOLO26n base model. Trained
+model weights are not redistributed in this repository.
 
 - Source: <https://github.com/ultralytics/ultralytics>
 - Documentation: <https://docs.ultralytics.com>
